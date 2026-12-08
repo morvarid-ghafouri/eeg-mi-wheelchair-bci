@@ -1,0 +1,10 @@
+method,vs,delta,better,p
+ENS (auto),FBCSP,0.0993,9,0.0039
+ENS (auto),FB-TS+LR+RA,0.0453,7,0.0156
+ENS (auto),FBCSP+EA,0.0458,9,0.0039
+ENS+ (auto),FBCSP,0.108,9,0.0039
+ENS+ (auto),FB-TS+LR+RA,0.054,9,0.0039
+ENS+ (auto),FBCSP+EA,0.0545,9,0.0039
+FB-TS+ (auto),FBCSP,0.0725,9,0.0039
+FB-TS+ (auto),FB-TS+LR+RA,0.0185,7,0.0469
+FB-TS+ (auto),FBCSP+EA,0.019,7,0.1641

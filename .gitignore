@@ -44,3 +44,9 @@ manuscript/
 Thumbs.db
 .vscode/
 .idea/
+
+# Withheld: in-house data loaders/results and the online decision layer (kept private)
+withheld/
+
+# Runtime logs (never commit)
+logs/
