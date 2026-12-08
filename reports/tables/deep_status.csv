@@ -1,0 +1,6 @@
+method,n_subjects_finished
+ATCNet+EA,9
+EEGNet,9
+EEGNet+EA,9
+ShallowConvNet,9
+ShallowConvNet+EA,9
