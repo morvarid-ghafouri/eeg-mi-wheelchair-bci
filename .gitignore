@@ -50,3 +50,11 @@ withheld/
 
 # Runtime logs (never commit)
 logs/
+
+# MATLAB/Octave autosave and editor files
+*.asv
+*.m~
+octave-workspace
+
+# working notes (not part of the release)
+PROGRESS.md
