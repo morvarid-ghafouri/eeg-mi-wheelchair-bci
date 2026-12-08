@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below. The accompanying manuscript is in preparation; a full citation will be added when it is available."
+title: "eeg-mi-wheelchair-bci: reference code for four-class EEG motor-imagery decoding"
+type: software
+version: 0.1.0
+date-released: 2026-12-03
+authors:
+  - family-names: Ghafouri
+    given-names: Morvarid
+    website: "https://morvarid-ghafouri.github.io/"
+repository-code: "https://github.com/morvarid-ghafouri/eeg-mi-wheelchair-bci"
+url: "https://morvarid-ghafouri.github.io/"
+keywords:
+  - brain-computer interface
+  - EEG
+  - motor imagery
+  - common spatial patterns
+  - assistive technology
+# license: see LICENSE (CC BY-NC 4.0 for documentation, source-available notice for code)
+# TODO when the manuscript is accepted: add a `preferred-citation` block (type: article)
+# with title, authors, journal, year and DOI.

@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Data, caches and results (never commit EEG recordings or large intermediates)
+data/
+cache/
+results/
+*.gdf
+*.edf
+*.bdf
+*.set
+*.fdt
+*.mat
+*.npz
+*.npy
+*.pkl
+*.joblib
+
+# LaTeX build files
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# Unpublished manuscript sources / patent material (kept private)
+manuscript/
+*.docx
+*.pdf
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,26 @@
+Copyright (c) 2026 Morvarid Ghafouri. All rights reserved except as stated below.
+
+This repository contains two kinds of material, each under its own terms.
+
+1. DOCUMENTATION (README.md, docs/, figures generated for documentation)
+   Licensed under the Creative Commons Attribution-NonCommercial 4.0 International
+   license (CC BY-NC 4.0): https://creativecommons.org/licenses/by-nc/4.0/
+
+2. SOURCE CODE (eegmi/, experiments/, scripts/, tests/)
+   "Source available for academic review" notice:
+
+   You may read, run and modify this code for personal study, teaching, peer review and
+   non-commercial academic research, provided that you keep this notice and cite the work
+   (see CITATION.cff). Any other use -- including commercial use, incorporation into a
+   product or service, or redistribution of modified or unmodified copies outside academic
+   collaboration -- requires prior written permission from the author.
+
+   The code is provided "as is", without warranty of any kind.
+
+Parts of the project (marked as "withheld" in README.md) are not published and are NOT
+covered by any permission in this file. Nothing in this file grants rights to any patent,
+patent application, unpublished manuscript or unpublished data.
+
+BCI Competition IV dataset 2a is NOT part of this repository. It is distributed by its
+owners under its own terms (see https://www.bbci.de/competition/iv/); users of that data
+must follow those terms and cite Tangermann et al. (2012).
