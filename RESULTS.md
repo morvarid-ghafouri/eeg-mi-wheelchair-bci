@@ -1,4 +1,4 @@
-# Results (v0.2): modern decoders on BCI Competition IV 2a
+# Results (v0.2–v0.3): modern decoders on BCI Competition IV 2a and two external datasets
 
 All numbers below are produced by the scripts in this repository (see *Reproduce*). Tables are in
 `reports/tables/`, figures in `reports/figures/`.
@@ -194,7 +194,175 @@ Honest reading:
 The in-house EEG recordings, their evaluation code and the online decision-layer simulation are not part of this
 repository. Own data is available on request via morvarid.ghafouri@gmail.com (see *What is withheld* in the README).
 
-## Reproduce
+## v0.3: external validation, corrected MATLAB code and new methods
+
+### Datasets (public, downloaded by `scripts/fetch_external.py` / `scripts/fetch_physionet.sh` into `cache/`)
+
+| Dataset | Subjects | Classes used | Split (one session per subject) | Licence / terms |
+|---|---|---|---|---|
+| **Weibo 2014** (Yi et al., *PLoS ONE* 2014; doi:10.7910/DVN/27306, via MOABB) | 10 | left hand, right hand, feet (+ rest) | chronological: earlier 2/3 of the trials train, last 1/3 test (MI and rest trials split separately, because the rest trials are a block at the end of each file) | Harvard Dataverse terms of use; cite paper and record |
+| **PhysioNet EEGMMIDB** (Schalk et al. 2004; Goldberger et al. 2000) | 105 (88, 92, 100, 104 excluded: irregular sampling rate or annotations) | left fist, right fist (runs 4/8/12), both feet (runs 6/10/14) (+ rest = T0) | runs 4, 6, 8, 10 train; runs 12, 14 test | Open Data Commons Attribution License v1.0 |
+
+The High-Gamma Dataset was planned but its server (gin.g-node.org) refused downloads (HTTP 403), so it was not used.
+All three datasets (2a, Weibo, PhysioNet) use the same 22 channels (the 2a montage). Three-class kappa uses
+p_e = 1/3; four-class (with rest) p_e = 1/4. Every choice (window, features, regularization, ensemble weights) is made
+by cross-validation on the training block only; RA/EA reference matrices are estimated separately on the training
+block and on the (unlabelled) test block. Wilcoxon signed-rank tests with Holm correction over all methods of a
+dataset against FBCSP; the new methods form a second Holm family against FB-TS+LR+RA.
+
+### Methods added in v0.3
+
+* **Ported from the corrected MATLAB code** (`eegmi/modern/ported.py`, `matlab/`): FBCSP-DS (CSP on per-trial
+  covariances shrunk to their diagonal, Schäfer–Strimmer intensity), FBCSP-FDR (Fisher-ratio feature ranking),
+  FBCSP-vote (majority vote of shrinkage LDA, 5-NN and nearest centroid), SFFS with inner CV (available, not benchmarked).
+* **New** (`eegmi/modern/novel.py`): XS-TS (cross-subject filter-bank tangent space after RA, trained only on other
+  subjects, C = 0.01 fixed); CROP (2-s crops every 0.25 s in 0.5–4.0 s, crop-averaged probabilities, folds grouped by
+  trial); ENS / ENS+XS / ENS-v3 (convex probability weights on a 0.25 grid, chosen on out-of-fold training
+  probabilities; ENS-v3 = FB-TS+LR+RA, FBCSP+EA, XS-TS, CROP); EEGNet+EA+AUG (time shift ±0.25 s, channel dropout
+  0.1, Gaussian noise 0.05, fixed recipe); confidence-gated rest/MI two-stage decoder vs a flat four-class model.
+
+### Results (mean over subjects; test block)
+
+#### Weibo2014
+
+| Method | n | Acc | κ | Δκ vs FBCSP | wins | p_Holm vs FBCSP | Δκ vs FB-TS+LR+RA | p_Holm vs FB-TS+LR+RA |
+|---|---|---|---|---|---|---|---|---|
+| ENS-v3 | 10 | 0.779 | 0.669 | 0.066 | 9/10 | 0.059 | 0.083 | 0.078 |
+| ENS | 10 | 0.770 | 0.655 | 0.051 | 9/10 | 0.211 | 0.069 | 0.082 |
+| ENS+XS | 10 | 0.769 | 0.654 | 0.051 | 9/10 | 0.236 | 0.069 | 0.082 |
+| FBCSP+EA | 10 | 0.763 | 0.645 | 0.042 | 9/10 | 0.449 |  |  |
+| EEGNet+EA+AUG | 10 | 0.756 | 0.635 | 0.032 | 7/10 | 1.000 | 0.050 | 0.953 |
+| FBCSP-vote | 10 | 0.747 | 0.621 | 0.018 | 6/10 | 1.000 | 0.035 | 0.859 |
+| FBCSP | 10 | 0.735 | 0.603 |  |  |  |  |  |
+| FB-TS+LR | 10 | 0.732 | 0.598 | -0.005 | 5/10 | 1.000 |  |  |
+| FBCSP-FDR | 10 | 0.725 | 0.588 | -0.015 | 1/10 | 0.449 | 0.003 | 1.000 |
+| FB-TS+LR+RA | 10 | 0.724 | 0.585 | -0.018 | 3/10 | 1.000 |  |  |
+| CROP | 10 | 0.714 | 0.570 | -0.033 | 2/10 | 0.625 | -0.015 | 1.000 |
+| TS+LR+RA | 10 | 0.702 | 0.552 | -0.051 | 2/10 | 0.625 |  |  |
+| EEGNet+EA | 10 | 0.699 | 0.549 | -0.054 | 5/10 | 1.000 | -0.036 | 1.000 |
+| TS+LR | 10 | 0.689 | 0.534 | -0.070 | 1/10 | 0.625 |  |  |
+| MDM+RA | 10 | 0.620 | 0.430 | -0.173 | 1/10 | 0.127 |  |  |
+| MDM | 10 | 0.592 | 0.388 | -0.215 | 1/10 | 0.059 |  |  |
+| FBCSP-DS | 10 | 0.562 | 0.344 | -0.260 | 0/10 | 0.033 | -0.242 | 0.019 |
+| XS-TS | 10 | 0.561 | 0.341 | -0.262 | 0/10 | 0.033 | -0.244 | 0.019 |
+
+#### PhysioNet EEGMMIDB
+
+| Method | n | Acc | κ | Δκ vs FBCSP | wins | p_Holm vs FBCSP | Δκ vs FB-TS+LR+RA | p_Holm vs FB-TS+LR+RA |
+|---|---|---|---|---|---|---|---|---|
+| TS+LR+RA | 105 | 0.535 | 0.302 | 0.123 | 68/105 | <0.001 |  |  |
+| MDM+RA | 105 | 0.516 | 0.275 | 0.096 | 64/105 | 0.003 |  |  |
+| ENS-v3 | 105 | 0.515 | 0.273 | 0.094 | 64/105 | <0.001 | 0.035 | 0.145 |
+| TS+LR | 105 | 0.505 | 0.257 | 0.078 | 54/105 | 0.008 |  |  |
+| ENS+XS | 105 | 0.502 | 0.253 | 0.074 | 58/105 | 0.001 | 0.015 | 1.000 |
+| FB-TS+LR+RA | 105 | 0.492 | 0.238 | 0.059 | 63/105 | 0.085 |  |  |
+| CROP | 105 | 0.484 | 0.227 | 0.048 | 55/105 | 0.341 | -0.011 | 1.000 |
+| ENS | 105 | 0.481 | 0.221 | 0.042 | 54/105 | 0.053 | -0.017 | 1.000 |
+| XS-TS | 105 | 0.478 | 0.218 | 0.039 | 52/105 | 0.911 | -0.020 | 1.000 |
+| FBCSP-FDR | 105 | 0.469 | 0.204 | 0.025 | 47/105 | 1.000 | -0.034 | 0.747 |
+| MDM | 105 | 0.465 | 0.198 | 0.019 | 48/105 | 1.000 |  |  |
+| FBCSP+EA | 105 | 0.463 | 0.195 | 0.016 | 47/105 | 1.000 |  |  |
+| FB-TS+LR | 105 | 0.454 | 0.181 | 0.003 | 50/105 | 1.000 |  |  |
+| FBCSP-vote | 105 | 0.453 | 0.179 | 0.000 | 28/105 | 1.000 | -0.059 | 0.057 |
+| FBCSP | 105 | 0.453 | 0.179 |  |  |  |  |  |
+| FBCSP-DS | 105 | 0.417 | 0.126 | -0.053 | 40/105 | 0.586 | -0.112 | <0.001 |
+
+#### PhysioNet deep subset
+
+| Method | n | Acc | κ | Δκ vs FBCSP | wins | p_Holm vs FBCSP | Δκ vs FB-TS+LR+RA | p_Holm vs FB-TS+LR+RA |
+|---|---|---|---|---|---|---|---|---|
+| TS+LR+RA | 36 | 0.546 | 0.319 | 0.112 | 23/36 | 0.014 |  |  |
+| ENS-v3 | 36 | 0.518 | 0.277 | 0.070 | 23/36 | 0.180 | 0.017 | 0.410 |
+| FB-TS+LR+RA | 36 | 0.507 | 0.260 | 0.053 | 22/36 | 0.497 |  |  |
+| FBCSP+EA | 36 | 0.484 | 0.226 | 0.019 | 17/36 | 0.723 |  |  |
+| FBCSP | 36 | 0.471 | 0.207 |  |  |  |  |  |
+| EEGNet+EA+AUG | 36 | 0.452 | 0.178 | -0.029 | 13/36 | 0.723 | -0.082 | 0.070 |
+| EEGNet+EA | 36 | 0.440 | 0.160 | -0.047 | 12/36 | 0.723 | -0.100 | 0.070 |
+
+#### BCI IV 2a (v0.3 methods)
+
+| Method | n | Acc | κ | Δκ vs FBCSP | wins | p_Holm vs FBCSP | Δκ vs FB-TS+LR+RA | p_Holm vs FB-TS+LR+RA |
+|---|---|---|---|---|---|---|---|---|
+| ENS+ (auto) | 9 | 0.785 | 0.713 | 0.108 | 9/9 | 0.062 |  |  |
+| ENS-v3 | 9 | 0.778 | 0.705 | 0.100 | 9/9 | 0.062 | 0.046 | 0.023 |
+| ENS (auto) | 9 | 0.778 | 0.704 | 0.099 | 9/9 | 0.062 |  |  |
+| ENS+XS | 9 | 0.772 | 0.696 | 0.090 | 9/9 | 0.062 | 0.036 | 0.078 |
+| FB-TS+ (auto) | 9 | 0.758 | 0.677 | 0.072 | 9/9 | 0.062 |  |  |
+| FB-TS+LR+RA | 9 | 0.744 | 0.659 | 0.054 | 8/9 | 0.070 |  |  |
+| FBCSP+EA | 9 | 0.744 | 0.658 | 0.053 | 8/9 | 0.082 |  |  |
+| CROP | 9 | 0.726 | 0.635 | 0.030 | 5/9 | 0.875 | -0.024 | 0.078 |
+| FB-TS+LR | 9 | 0.715 | 0.619 | 0.014 | 7/9 | 1.000 |  |  |
+| TS+LR+RA | 9 | 0.706 | 0.608 | 0.003 | 5/9 | 1.000 |  |  |
+| FBCSP | 9 | 0.704 | 0.605 |  |  |  |  |  |
+| TS+SVM+RA | 9 | 0.681 | 0.575 | -0.030 | 4/9 | 1.000 |  |  |
+| TS+LR | 9 | 0.673 | 0.564 | -0.041 | 3/9 | 0.606 |  |  |
+| TS+SVM | 9 | 0.647 | 0.530 | -0.075 | 2/9 | 0.422 |  |  |
+| MDM+RA | 9 | 0.632 | 0.510 | -0.095 | 1/9 | 0.070 |  |  |
+| MDM | 9 | 0.590 | 0.454 | -0.151 | 0/9 | 0.062 |  |  |
+| XS-TS | 9 | 0.473 | 0.297 | -0.308 | 0/9 | 0.062 | -0.362 | 0.016 |
+
+#### Rest gating, weibo (4 classes; mean over subjects)
+
+| Decoder | Acc | κ | rest recall | false activation | MI→rest |
+|---|---|---|---|---|---|
+| FLAT | 0.673 | 0.564 | 0.711 | 0.289 | 0.049 |
+| GATED | 0.640 | 0.520 | 0.548 | 0.452 | 0.027 |
+
+#### Rest gating, physionet (4 classes; mean over subjects)
+
+| Decoder | Acc | κ | rest recall | false activation | MI→rest |
+|---|---|---|---|---|---|
+| FLAT | 0.592 | 0.456 | 0.993 | 0.007 | 0.839 |
+| GATED | 0.620 | 0.494 | 0.897 | 0.103 | 0.473 |
+
+Notes: PhysioNet deep rows cover the first 36 subjects only (CPU budget; ~1–4 min per subject and variant on a shared
+CPU); the paired tests in that table are on the same 36 subjects. On Weibo, augmentation raised EEGNet+EA from κ 0.549
+to 0.635 (7/10 subjects, Wilcoxon p = 0.23); on the PhysioNet subset from 0.160 to 0.178 (p = 0.50). "false
+activation" in the rest tables = rest trials classified as an MI class; "MI→rest" = MI trials classified as rest.
+PhysioNet "rest" is the T0 inter-trial baseline and is the most frequent class.
+
+### Corrected MATLAB code (Octave)
+
+`matlab/run_bci2a_T2E.m` in GNU Octave 8 on 2a (T → E, fixed settings: 9 bands, 0.5–2.5 s, OVR-CSP m = 2, MI top-16,
+shrinkage LDA): mean accuracy 0.631, mean κ 0.508 (`reports/octave_2a.txt`; Python FBCSP with CV-selected window and k:
+0.605). The list of errors in the original code and their fixes is in `matlab/README.md`.
+
+### What helped and what did not
+
+* **Helped:** probability ensembles of complementary aligned models. ENS-v3 is the best method on Weibo (κ 0.669,
+  9/10 better than FBCSP, p_Holm = 0.059), +0.046 over FB-TS+LR+RA on 2a (8/9, p_Holm = 0.023 in the new-method
+  family; ENS+ of v0.2 remains best on 2a, 0.713), and 0.273 on PhysioNet (64/105 better than FBCSP, p_Holm < 0.001).
+  On PhysioNet the single TS+LR+RA (0.302) is still better; it was not an ensemble member.
+* **Helped only with many subjects:** XS-TS (no calibration data of the target subject): 0.218 on PhysioNet (≈84
+  training subjects per fold), above subject-specific FBCSP (0.179) and close to FB-TS+LR+RA (0.238, n.s.); useless with
+  9–10 subjects (2a 0.297, Weibo 0.341).
+* **Did not help:** CROP (0.015–0.024 below FB-TS+LR+RA on all three datasets); FBCSP-DS (clearly worse: per-trial
+  diagonal shrinkage removes the inter-channel correlations CSP needs); FBCSP-FDR and FBCSP-vote (within ±0.03 of
+  FBCSP); EEGNet, even with augmentation, on small single-subject training sets.
+* **Rest gating:** worse than a flat four-class model on Weibo; better on PhysioNet, where the flat model is biased
+  towards the frequent rest class. It depends on class balance and on how rest is defined.
+* The best baseline family depends on the dataset: FBCSP+EA on Weibo (≈53 training trials/class), narrow-band
+  Riemannian models with RA on PhysioNet (≈15 training trials/class).
+
+### Reproduce (v0.3)
+
+```bash
+export OMP_NUM_THREADS=1 MNE_DATA=$PWD/cache/mne_data
+python scripts/fetch_external.py weibo      # Weibo 2014 via MOABB
+bash scripts/fetch_physionet.sh             # PhysioNet EEGMMIDB EDF files (S3 mirror)
+python -m experiments.external_benchmark weibo 3
+python -m experiments.external_benchmark physionet 3
+python -m experiments.improve_v3_2a         # v0.3 methods on BCI IV 2a (T -> E)
+python -m experiments.rest_gating weibo 3
+python -m experiments.rest_gating physionet 3
+python -m experiments.external_deep weibo ea 0 1 2      # and: weibo aug 0 1 2
+EEGMI_MAX_SUBJECTS=36 python -m experiments.external_deep physionet ea 0 2 1   # shards 0/1, variants ea/aug
+python -m experiments.summarize_v3          # summary tables + reports/figures/external_kappa.png
+python scripts/results_v3_md.py             # markdown tables of this section
+BNCI2014_001_DIR=/path/to/A0xT.mat-files octave --eval "cd matlab; smoke_test; run_bci2a_T2E"   # corrected MATLAB code
+```
+
+## Reproduce (v0.2)
 
 ```bash
 export BNCI2014_001_DIR=data/bnci2014_001 && bash scripts/download_bnci2014_001.sh

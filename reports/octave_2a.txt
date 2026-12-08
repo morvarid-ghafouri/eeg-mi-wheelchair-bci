@@ -1,0 +1,10 @@
+A01  acc 0.646  kappa 0.528
+A02  acc 0.490  kappa 0.319
+A03  acc 0.819  kappa 0.759
+A04  acc 0.615  kappa 0.486
+A05  acc 0.497  kappa 0.329
+A06  acc 0.451  kappa 0.269
+A07  acc 0.736  kappa 0.648
+A08  acc 0.788  kappa 0.718
+A09  acc 0.635  kappa 0.514
+mean acc 0.631  mean kappa 0.508
