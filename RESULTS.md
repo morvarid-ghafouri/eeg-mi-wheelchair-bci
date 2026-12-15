@@ -1,4 +1,4 @@
-# Results (v0.2–v0.3): modern decoders on BCI Competition IV 2a and two external datasets
+# Results (v0.2–v0.4): modern decoders on BCI Competition IV 2a and three external datasets
 
 All numbers below are produced by the scripts in this repository (see *Reproduce*). Tables are in
 `reports/tables/`, figures in `reports/figures/`.
@@ -360,6 +360,110 @@ EEGMI_MAX_SUBJECTS=36 python -m experiments.external_deep physionet ea 0 2 1   #
 python -m experiments.summarize_v3          # summary tables + reports/figures/external_kappa.png
 python scripts/results_v3_md.py             # markdown tables of this section
 BNCI2014_001_DIR=/path/to/A0xT.mat-files octave --eval "cd matlab; smoke_test; run_bci2a_T2E"   # corrected MATLAB code
+```
+
+## v0.4: run-aware multiscale fusion, BCI Competition III IIIa, deadline metrics, MATLAB release
+
+### What is new
+- **Run-aware multiscale fusion (MSF)** (`eegmi/modern/multiscale.py`, `experiments/multiscale_v4.py`), ported from a later
+  revision of the author's analysis code. 24 views (8 bands: 4–8, 8–12, 12–16, 16–20, 20–28, 28–36, 8–16, 16–32 Hz ×
+  3 cue-relative windows: 0.5–2.5, 0.2–1.7, 1.4–3.4 s). Per view two experts: tangent-space kernel ridge and OVO
+  CSP(m=2)+shrinkage LDA. Expert weights by non-negative least squares on out-of-fold scores, where the folds are the
+  training **runs** (2a: the 6 runs of session T; external datasets: 4 chronological blocks of the training part), with a
+  penalty that grows with the run-to-run variability of each expert's loss. Nothing from the test block is used.
+- **MSF+RA** (new here): the same model with every session/block re-centred per view (Riemannian alignment, as in
+  FB-TS+LR+RA). Ablations: MSF-TS-1W (tangent experts, first window only), MSF-TS-EQ (tangent experts, equal weights),
+  MSF-TS (tangent experts, learned weights).
+- **BCI Competition III dataset IIIa** as a fourth dataset (3 subjects, 60 channels, 4 classes incl. tongue; official
+  split: labelled trials = training, the 'unknown' trials with the published true labels = test; 180/120/120 test
+  trials). `scripts/fetch_iiia.sh`, loader `iiia` in `eegmi/modern/external.py`. n = 3, so descriptive only.
+- **Deadline metrics** (`eegmi/modern/deadline.py`): fraction of *all* trials correct by each deadline (late or
+  rejected trials count as failures), crossings between two decoders' deadline curves, paired outcomes, early 3-vote.
+  These are the generic metrics; the decision-deadline manuscript that uses them is a separate paper and its results
+  are not reproduced here.
+- **MATLAB**: the original thesis scripts in `matlab/original/` (including the revised `FBcsp_voting_edit_final.m`),
+  with stubs in `matlab/withheld/` for parts that are not published (see `matlab/README.md`).
+
+Statistics: two-sided Wilcoxon signed-rank on per-subject kappa, Holm over the five MSF variants separately for each
+reference. Kappa chance level: 0.25 (2a, IIIa), 1/3 (Weibo, PhysioNet).
+
+### BCI IV 2a (n = 9; train T → test E)
+| Method | Acc | Kappa | Wins vs FBCSP | p_Holm | Δ vs FB-TS+LR+RA | p_Holm | Δ vs ENS-v3 | p_Holm |
+|---|---|---|---|---|---|---|---|---|
+| FBCSP | 0.704 | 0.605 |  |  |  |  |  |  |
+| FB-TS+LR+RA | 0.744 | 0.659 |  |  |  |  |  |  |
+| ENS-v3 | 0.778 | 0.705 |  |  |  |  |  |  |
+| ENS+ (auto) | 0.785 | 0.713 |  |  |  |  |  |  |
+| MSF-TS-1W | 0.698 | 0.598 | 4/9 | 0.945 | -0.061 | 0.019 | -0.107 | 0.019 |
+| MSF-TS-EQ | 0.742 | 0.656 | 7/9 | 0.117 | -0.003 | 0.875 | -0.049 | 0.109 |
+| MSF-TS | 0.755 | 0.673 | 8/9 | 0.031 | +0.014 | 0.875 | -0.031 | 0.562 |
+| MSF | 0.758 | 0.677 | 8/9 | 0.047 | +0.018 | 0.703 | -0.027 | 0.758 |
+| MSF+RA | 0.782 | 0.709 | 9/9 | 0.019 | +0.050 | 0.031 | +0.005 | 0.758 |
+
+### Weibo2014 (n = 10; 3 classes)
+| Method | Acc | Kappa | Wins vs FBCSP | p_Holm | Δ vs FB-TS+LR+RA | p_Holm | Δ vs ENS-v3 | p_Holm |
+|---|---|---|---|---|---|---|---|---|
+| FBCSP | 0.735 | 0.603 |  |  |  |  |  |  |
+| FB-TS+LR+RA | 0.724 | 0.585 |  |  |  |  |  |  |
+| ENS-v3 | 0.779 | 0.669 |  |  |  |  |  |  |
+| MSF-TS-1W | 0.704 | 0.556 | 2/10 | 0.750 | -0.029 | 0.984 | -0.113 | 0.244 |
+| MSF-TS-EQ | 0.725 | 0.588 | 5/10 | 0.750 | +0.002 | 0.984 | -0.081 | 0.547 |
+| MSF-TS | 0.759 | 0.639 | 5/10 | 0.438 | +0.054 | 0.281 | -0.030 | 0.547 |
+| MSF | 0.755 | 0.633 | 7/10 | 0.750 | +0.048 | 0.434 | -0.035 | 0.992 |
+| MSF+RA | 0.776 | 0.664 | 8/10 | 0.176 | +0.079 | 0.049 | -0.005 | 0.992 |
+
+### PhysioNet EEGMMIDB (n = 105; 3 classes)
+| Method | Acc | Kappa | Wins vs FBCSP | p_Holm | Δ vs FB-TS+LR+RA | p_Holm | Δ vs ENS-v3 | p_Holm |
+|---|---|---|---|---|---|---|---|---|
+| FBCSP | 0.453 | 0.179 |  |  |  |  |  |  |
+| FB-TS+LR+RA | 0.492 | 0.238 |  |  |  |  |  |  |
+| ENS-v3 | 0.515 | 0.273 |  |  |  |  |  |  |
+| MSF-TS-1W | 0.467 | 0.200 | 53/105 | 0.531 | -0.038 | 0.208 | -0.073 | 0.005 |
+| MSF-TS-EQ | 0.469 | 0.204 | 55/105 | 0.531 | -0.033 | 0.221 | -0.068 | 0.022 |
+| MSF-TS | 0.516 | 0.274 | 62/105 | <0.001 | +0.036 | 0.206 | +0.001 | 1.000 |
+| MSF | 0.520 | 0.280 | 64/105 | <0.001 | +0.042 | 0.206 | +0.008 | 1.000 |
+| MSF+RA | 0.558 | 0.337 | 71/105 | <0.001 | +0.099 | <0.001 | +0.064 | 0.009 |
+
+### BCI Competition III IIIa (n = 3; 4 classes; descriptive)
+| Method | Acc | Kappa |
+|---|---|---|
+| MSF-TS-1W | 0.769 | 0.693 |
+| MSF-TS-EQ | 0.825 | 0.767 |
+| MSF-TS | 0.844 | 0.793 |
+| MSF | 0.832 | 0.775 |
+| MSF+RA | 0.845 | 0.794 |
+
+The v0.3 reference pipelines on IIIa (FBCSP, FB-TS+LR+RA, …) come from
+`python -m experiments.external_benchmark iiia 1 0123`; this is slow on one core, and if the table above has no
+reference rows they were not run for this release.
+
+### Findings
+- Re-centering helps MSF on every dataset: 2a +0.032 (8/9 subjects, p = 0.008), Weibo +0.031 (p = 0.031),
+  PhysioNet +0.057 (p = 0.010); IIIa +0.019 (descriptive).
+- **MSF+RA is the best decoder on PhysioNet** (κ 0.337 vs 0.302 for TS+LR+RA, the best v0.3 single model, uncorrected
+  p = 0.083; +0.064 vs ENS-v3, p_Holm = 0.010) and level with the v0.3 ensembles on 2a (0.709 vs ENS-v3 0.705 /
+  ENS+ 0.713) and Weibo (0.664 vs 0.669), as a single model.
+- Ablation: most of the gain over a single-window tangent model comes from the extra windows and the learned,
+  run-aware weights; the CSP experts add ≤ 0.006.
+- The re-implementation agrees with the author's own run (2a: κ 0.677 here vs 0.659 reported; IIIa: 83.1% here vs
+  82.1% for her causal variant).
+- Caveats: MSF uses EEG up to 3.4 s after the cue (later decisions than the 0.5–2.5 s models), and its bands and windows
+  were chosen in earlier analyses that had seen 2a session E, so Weibo, PhysioNet and IIIa are its independent tests.
+
+### Not included in v0.4 (and why)
+- The author's nested expert-**selection** method and the online/field decision layer: unpublished core contribution
+  (stubs in `matlab/withheld/`).
+- Analyses of in-house recordings (participant data; private).
+- The decision-deadline manuscript and its numbers (separate paper; only the generic metrics are in `deadline.py`).
+
+### Reproduce (v0.4)
+```bash
+export OMP_NUM_THREADS=1
+bash scripts/fetch_iiia.sh                      # IIIa (BCI Competition III terms: cite Blankertz et al. 2006)
+python -m experiments.multiscale_v4 2a 1        # also weibo, physionet, iiia -> reports/tables/v4/msf_<ds>.csv
+python -m experiments.external_benchmark iiia 1 0123   # v0.3 references on IIIa (optional, slow)
+python -m experiments.summarize_v4              # -> reports/tables/v4/summary_<ds>.csv
+pytest -q
 ```
 
 ## Reproduce (v0.2)

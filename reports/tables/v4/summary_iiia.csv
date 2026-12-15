@@ -1,0 +1,6 @@
+dataset,method,n,mean_acc,mean_kappa
+iiia,MSF-TS-1W,3,0.7694,0.6926
+iiia,MSF-TS-EQ,3,0.825,0.7667
+iiia,MSF-TS,3,0.8444,0.7926
+iiia,MSF,3,0.8315,0.7753
+iiia,MSF+RA,3,0.8454,0.7938
