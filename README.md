@@ -46,6 +46,17 @@ the scripts listed there. Numbers from the original v0.1 pipeline are not quoted
   model, with no calibration data, matched subject-specific FBCSP on PhysioNet. The ported MATLAB ideas and crop
   augmentation did not beat FBCSP / FB-TS. Full tables and negative results are in `RESULTS.md`.
 
+**v0.4 (integration of the December-2026 revision by M. Ghafouri).**
+* Run-aware multiscale fusion (`eegmi/modern/multiscale.py`), ported from her revised pipeline: 24 band × window
+  views, tangent-space and CSP experts, non-negative stacking weights learned leave-one-run-out on the training
+  data. With per-session re-centering (MSF+RA, new here) it is the best single model on PhysioNet (κ 0.337 vs
+  0.302 for the previous best, 0.273 for ENS-v3) and matches the ensembles on 2a (0.709) and Weibo (0.664).
+* A fourth public dataset with tongue imagery: BCI Competition III IIIa (3 subjects, official split); MSF+RA reaches
+  84.5% four-class accuracy (κ 0.794).
+* Deadline-based reporting of sequential decisions (`eegmi/modern/deadline.py`).
+* `matlab/original/`: the thesis MATLAB code (historical, with her revised voting script); core and private
+  parts are withheld with stubs in `matlab/withheld/` (see `matlab/README.md`). See `CHANGELOG.md`.
+
 ## Pipeline
 
 ```mermaid
@@ -85,7 +96,9 @@ eeg-mi-wheelchair-bci/
 │                              #   honest T->E protocol
 │       ├── external.py        #   v0.3: Weibo 2014 and PhysioNet loaders, 22-channel montage, cached covariances
 │       ├── ported.py          #   v0.3: algorithms ported from the MATLAB code (FDR, vote, SFFS)
-│       └── novel.py           #   v0.3: cross-subject tangent space, crops, ensemble weights
+│       ├── novel.py           #   v0.3: cross-subject tangent space, crops, ensemble weights
+│       ├── multiscale.py      #   v0.4: run-aware multiscale fusion (MSF, MSF+RA)
+│       └── deadline.py        #   v0.4: deadline-based metrics for sequential decisions
 ├── experiments/               # runnable analyses on BCI Competition IV 2a
 │   ├── run_baseline.py
 │   ├── csp_structure.py       #   OVR vs OVO, number of filters
@@ -101,9 +114,13 @@ eeg-mi-wheelchair-bci/
 │   ├── external_deep.py       #   v0.3: EEGNet+EA with / without augmentation on the external data
 │   ├── rest_gating.py         #   v0.3: flat vs confidence-gated two-stage decoding with rest
 │   ├── improve_v3_2a.py       #   v0.3: new methods on 2a (T->E)
-│   └── summarize_v3.py        #   v0.3: tables and figure for the external datasets
+│   ├── summarize_v3.py        #   v0.3: tables and figure for the external datasets
+│   ├── multiscale_v4.py       #   v0.4: MSF ablation on 2a, Weibo, PhysioNet, IIIa
+│   └── summarize_v4.py        #   v0.4: MSF statistics
 ├── matlab/                    # v0.3: corrected MATLAB/Octave implementation (see matlab/README.md)
-├── scripts/                   # figure and download scripts (fetch_external.py, fetch_physionet.sh: v0.3)
+│   ├── original/              #   v0.4: thesis MATLAB code (historical)
+│   └── withheld/              #   v0.4: stubs for withheld core parts
+├── scripts/                   # figure and download scripts (fetch_external.py, fetch_physionet.sh: v0.3; fetch_iiia.sh: v0.4)
 │   ├── plot_filterbank.py     #   filter-bank frequency response (no data needed)
 │   ├── plot_kappa_subjects.py #   per-subject kappa bar plot from saved results
 │   ├── download_bnci2014_001.sh  # v0.2: dataset download (.mat, labels included)
@@ -171,6 +188,19 @@ python -m experiments.summarize                               # tables -> report
 python -m experiments.improve_2a 3                            # ensembles / FB-TS+ (about 1 h on 3 cores)
 ```
 Band-covariance matrices and finished deep runs are cached in `cache/` (git-ignored). All random seeds are fixed (0).
+
+## Running the v0.4 additions
+
+* **BCI Competition III IIIa** (Blankertz et al., *IEEE TNSRE* 14:153, 2006): free for research use under the
+  competition terms; cite the paper.
+
+```bash
+export OMP_NUM_THREADS=1 MNE_DATA=$PWD/cache/mne_data BNCI2014_001_DIR=data/bnci2014_001
+bash scripts/fetch_iiia.sh                                  # 3 GDF files (~270 MB) + released test labels
+python -m experiments.multiscale_v4 2a 3                    # also: weibo 3, physionet 3, iiia 1 (IIIa needs ~4 GB RAM per job)
+python -m experiments.external_benchmark iiia 1 0123        # v0.3 pipelines on IIIa (4 classes)
+python -m experiments.summarize_v4
+```
 
 ## Running the v0.3 external-dataset evaluation
 
@@ -251,7 +281,7 @@ M. Tangermann et al., "Review of the BCI competition IV," *Front. Neurosci.*, vo
 **Morvarid Ghafouri**: neuroscience researcher working on EEG brain-computer interfaces and assistive technology.
 Website: <https://morvarid-ghafouri.github.io/> · Contact: morvarid.ghafouri@gmail.com
 
-Co-authors of the related manuscript: Ali Fallah (corresponding author), Saeed Rashidi, Ali Roozbahani.
+Co-authors of the related manuscript: Ali Fallah (corresponding author), Saeid Rashidi, Ali Roozbahani.
 
 ## License
 

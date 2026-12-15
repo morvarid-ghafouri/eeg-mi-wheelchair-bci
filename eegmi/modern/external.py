@@ -15,6 +15,12 @@ Datasets (both use the same 22-channel sensorimotor montage as BCI IV 2a):
                 ODC-By 1.0), 105 subjects (88, 92, 100, 104 excluded), 160 Hz, imagery runs only.
                 Classes: left fist, right fist (runs 4/8/12), both feet (runs 6/10/14), rest (T0).
                 Split: chronological, runs 4, 6, 8, 10 -> train, runs 12, 14 -> test.
+* ``iiia``      BCI Competition III dataset IIIa (Graz; Blankertz et al. 2006, IEEE TNSRE 14:153), 3 subjects
+                (k3b, k6b, l1b), 60 channels at 250 Hz (all 60 used; no 22-channel montage available by name),
+                four classes LEFT HAND, RIGHT HAND, FEET, TONGUE (codes 0-3; here code 3 is TONGUE, not rest).
+                Split: the official competition split (labelled trials -> train, the 783 'unknown' trials
+                -> test, labels from the released true_label_*.txt). Added in v0.4 (suggested by the
+                Dec-2026 pipeline of M. Ghafouri).
 """
 import hashlib
 import json
@@ -36,8 +42,22 @@ WEIBO_CH = ("Fp1 Fpz Fp2 AF3 AF4 F7 F5 F3 F1 Fz F2 F4 F6 F8 FT7 FC5 FC3 FC1 FCz 
             "C3 C1 Cz C2 C4 C6 T8 TP7 CP5 CP3 CP1 CPz CP2 CP4 CP6 TP8 P7 P5 P3 P1 Pz P2 P4 P6 P8 PO7 "
             "PO5 PO3 POz PO4 PO6 PO8 CB1 O1 Oz O2 CB2 VEO HEO").split()
 SUBJECTS = {'weibo': list(range(1, 11)),
-            'physionet': [s for s in range(1, 110) if s not in (88, 92, 100, 104)]}
-FS = {'weibo': 200, 'physionet': 160}
+            'physionet': [s for s in range(1, 110) if s not in (88, 92, 100, 104)],
+            'iiia': [1, 2, 3]}
+FS = {'weibo': 200, 'physionet': 160, 'iiia': 250}
+IIIA_DIR = os.environ.get('IIIA_DIR', os.path.join('cache', 'iiia'))
+IIIA_NAMES = {1: 'k3b', 2: 'k6b', 3: 'l1b'}
+
+
+def _fill_nan(x):
+    """Linear interpolation of missing samples per channel (GDF stores outages as NaN)."""
+    x = x.copy()
+    for ch in x:
+        bad = ~np.isfinite(ch)
+        if bad.any():
+            good = np.flatnonzero(~bad)
+            ch[bad] = np.interp(np.flatnonzero(bad), good, ch[good]) if len(good) else 0.0
+    return x
 
 
 @lru_cache(maxsize=8)
@@ -62,6 +82,22 @@ def segments(dataset, subject):
             segs.append(dict(x=x - x.mean(1, keepdims=True), cues=np.array([3 * 200]),
                              y=np.array([code[lab[t]]]), train=np.array([rank[j] < 2 * n_g[j] // 3])))
         return segs
+    if dataset == 'iiia':
+        import mne
+        mne.set_log_level('ERROR')
+        name = IIIA_NAMES[subject]
+        raw = mne.io.read_raw_gdf(os.path.join(IIIA_DIR, f'{name}.gdf'), preload=True)
+        x = _fill_nan(raw.get_data() * 1e6)
+        assert raw.info['sfreq'] == 250 and x.shape[0] == 60
+        ann = [(int(round(o * 250)), d) for o, d in zip(raw.annotations.onset, raw.annotations.description)]
+        cue = [(c, d) for c, d in ann if d in ('769', '770', '771', '772', '783')]
+        truth = np.loadtxt(os.path.join(IIIA_DIR, f'true_label_{name[:2]}.txt'), dtype=int)
+        assert len(truth) == len(cue), (len(truth), len(cue))
+        known = np.array([d != '783' for _, d in cue])
+        given = np.array([int(d) - 768 for _, d in cue])
+        assert np.array_equal(given[known], truth[known]), 'label order mismatch'
+        x = x - np.median(x, axis=1, keepdims=True)
+        return [dict(x=x, cues=np.array([c for c, _ in cue]), y=truth - 1, train=known)]
     if dataset == 'physionet':
         import mne
         mne.set_log_level('ERROR')

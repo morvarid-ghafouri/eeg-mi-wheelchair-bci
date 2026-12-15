@@ -45,6 +45,51 @@ features by cross-validation on T. The code has not been run in MATLAB itself.
 | 10 | Feature buffers (`temp1..4`) reused between training and test loops without clearing | stale columns when class counts differ | features computed per call (`csp_logvar.m`) |
 | 11 | Shrinkage LDA (`DShRLDA_Train.m`) is a modified copy of the GPL-licensed RCSP toolbox (F. Lotte); the Touloumis-type diagonal shrinkage intensity (`OptDshrinkage_cov.m`) was used through it | GPL code cannot be redistributed under this repository's licence (not an accuracy bug) | clean re-implementation with the same diagonal target and the Schäfer–Strimmer closed-form intensity (`shrink_cov.m`, `lda_train.m`) |
 | 12 | Online scripts issued the arg-max of every 100-ms window | many false commands during rest | posterior averaging over 5 windows with an abstention threshold (`online_decision.m`) |
+| 13 | `FBcsp_voting_edit_final.m`: after sorting MI scores in descending order, `indx(ind(end-36:end)) = []` *removed* the 37 lowest-ranked features and kept all others (≈180 of 216), instead of keeping the 36 best | the intended "top-36" selection never happened; the classifiers saw almost all features | keep the top-k training-ranked features (`mi_feature_score.m`, `fbcsp_train.m`); found independently in M. Ghafouri's Dec-2026 revision of the script |
+| 14 | Same script: the fourth voter was a single-layer perceptron (`mySLPtrain`) without standardisation, and training/test trials were taken from every event instead of the cue events (769–772 for T, 783 for E) | unstable votes; non-MI segments in the epochs | linear classifiers on standardised features; cue-locked epochs only (`mi_epochs.m`) |
+
+### Independent audit of the original script (M. Ghafouri, Dec 2026)
+
+Her Python re-implementation of the original BCI IV 2a script measured the effect of each fix on session E
+(mean kappa, competition "max over sliding windows" protocol, which is optimistic; our tables use a single
+fixed window):
+
+| Configuration | Mean kappa |
+|---|---|
+| Thesis (reported) | 0.578 |
+| MATLAB code as written (cascaded filter bank, 2.0–3.25 s window, p_e = 0.2) | 0.192 |
+| + correct kappa (p_e = 0.25) | 0.138 |
+| + filter bank fixed (#1) | 0.171 |
+| + window 2.5–4.5 s from trial start (= 0.5–2.5 s after the cue, #2) | 0.364 |
+| + one-versus-one voting SVM | 0.465 |
+| + max over sliding windows (competition protocol) | 0.490 |
+
+Her revised script `original/FBcsp_voting_edit_final.m` (needs BioSig `sload`, Signal Processing and Statistics
+toolboxes, and the helpers in `original/`) applies fixes #1, #2, #4, #13 and #14. The toolbox-free code in this
+folder implements the same fixes.
+
+## `original/`: the thesis MATLAB code (historical, as published in v0.4)
+
+41 offline scripts and helpers of the thesis for BCI Competition IV 2a, published for transparency and
+reproducibility of the audit above. Only line endings were normalised; the code is otherwise unchanged except
+`FBcsp_voting_edit_final.m`, which is M. Ghafouri's December-2026 revision. **Most of these scripts contain
+the errors listed above** (cascaded filter bank, kappa with p_e = 0.2, evaluation choices on the test
+session, ...) — use the corrected functions in this folder for new work. They expect the competition GDF
+files in `dataset/` and the evaluation labels in `true_labels/` (relative paths) and need BioSig and the
+MATLAB Signal Processing and Statistics toolboxes. Some call third-party functions that are not
+redistributed (see below).
+
+## What is not published, and why
+
+| Part | Files in the thesis archive | Why | Replacement |
+|---|---|---|---|
+| Wrapper (classifier-in-the-loop) feature selection — core selection method | `mySFFS_C.m`, `SFFS_impleation.m`, `*_MI_SFFS_impleation*.m`, `FBcsp_*_SFFS*.m`, `csp_svm_evaluation_boosting_MI.m` | unpublished core method of the authors (kept private as in v0.2/v0.3) | stub `withheld/sffs_wrapper_withheld.m`; a corrected, generic SFFS for benchmarking is `sffs_select.m` |
+| Real-time wheelchair BCI | `codeonline.final/` (acquisition, 100-ms online training/decoding, command mapping), `Motor.m`, `reading.m` | core system of the wheelchair BCI (unpublished; possible patent) and hardware interface | stub `withheld/online_wheelchair_withheld.m`; generic decision rule `online_decision.m` |
+| Analyses of the in-house recordings | `FBcsp_MI_adaboost.m`, `FBcsp_MI_stacking2_edit_final.m`, participant-specific scripts | load participants' recordings (personal data) | stub `withheld/inhouse_analysis_withheld.m` |
+| Third-party code | F. Lotte's RCSP toolbox files (`DShRLDA_Train.m`, `LDA_Test.m`, GPL), the `edalati/` SVCSP code, B. Moore's ICA/PCA files (`fastICA.m`, `kICA.m`, `PCA.m`, `centerRows.m`, `whitenRows.m`, `ICA_A09.m`, `demoICA.m`), `mi.m`, `estimateMI.m`, `OptDshrinkage*.m`, the `filter bank/` package | not ours to redistribute / licence | clean re-implementations in this folder (`shrink_cov.m`, `lda_train.m`, `mi_feature_score.m`) |
+| Unrelated course projects | `project*_iris*.m`, `project02_EEG_epileptic_kfold.m` | out of scope | — |
+
+For access to any withheld part, contact morvarid.ghafouri@gmail.com.
 
 ## Algorithms ported to Python
 

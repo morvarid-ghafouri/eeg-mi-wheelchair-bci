@@ -1,0 +1,9 @@
+dataset,method,n,mean_acc,mean_kappa,delta_vs_FBCSP,wins_vs_FBCSP,p_vs_FBCSP,p_holm_vs_FBCSP,delta_vs_FB-TS+LR+RA,wins_vs_FB-TS+LR+RA,p_vs_FB-TS+LR+RA,p_holm_vs_FB-TS+LR+RA,delta_vs_ENS-v3,wins_vs_ENS-v3,p_vs_ENS-v3,p_holm_vs_ENS-v3
+physionet,FBCSP,105,0.4526,0.1789,,,,,,,,,,,,
+physionet,FB-TS+LR+RA,105,0.4918,0.2377,,,,,,,,,,,,
+physionet,ENS-v3,105,0.515,0.2725,,,,,,,,,,,,
+physionet,MSF-TS-1W,105,0.4666,0.1999,0.021,53.0,0.3981,0.5307,-0.0378,43.0,0.1042,0.2084,-0.0726,36.0,0.0011,0.0053
+physionet,MSF-TS-EQ,105,0.4695,0.2043,0.0254,55.0,0.2653,0.5307,-0.0334,39.0,0.2212,0.2212,-0.0682,38.0,0.0073,0.022
+physionet,MSF-TS,105,0.5158,0.2738,0.0949,62.0,0.0002,0.0006,0.0361,52.0,0.0592,0.2063,0.0013,49.0,0.789,1.0
+physionet,MSF,105,0.52,0.2801,0.1012,64.0,0.0,0.0001,0.0423,56.0,0.0516,0.2063,0.0076,50.0,0.7187,1.0
+physionet,MSF+RA,105,0.5579,0.3368,0.1579,71.0,0.0,0.0,0.0991,61.0,0.0,0.0001,0.0643,60.0,0.0024,0.0095

@@ -47,6 +47,8 @@ Thumbs.db
 
 # Withheld: in-house data loaders/results and the online decision layer (kept private)
 withheld/
+# ...except the public placeholder stubs for withheld MATLAB code
+!/matlab/withheld/
 
 # Runtime logs (never commit)
 logs/
